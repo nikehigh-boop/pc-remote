@@ -1,4 +1,6 @@
 relay.py
+relay-worker.js
+wrangler.toml
 agent.py
 server.py
 static/
