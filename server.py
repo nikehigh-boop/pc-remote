@@ -20,6 +20,7 @@ import control
 
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
+PUBLIC = HERE / "public"  # the same phone app Vercel serves: one app, every feature
 CONFIG_PATH = HERE / "config.json"
 ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
@@ -96,7 +97,12 @@ def is_local(request):
 
 # ---------------------------------------------------------------- handlers
 async def index(request):
-    return web.FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})
+    return web.FileResponse(PUBLIC / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+async def api_config(request):
+    # On the same Wi-Fi the phone talks straight to this PC; on Vercel it uses the relay.
+    return web.json_response({"relay": f"http://{request.host}"}, headers={"Cache-Control": "no-store"})
 
 
 async def manifest(request):
@@ -290,7 +296,9 @@ def main():
     app.router.add_get("/ws", ws_handler)
     app.router.add_get("/screen.jpg", screen)
     app.router.add_get("/pair", pair_page)
-    app.router.add_static("/static", STATIC)
+    app.router.add_get("/api/config", api_config)
+    app.router.add_static("/static", STATIC)   # pairing page assets
+    app.router.add_static("/", PUBLIC)         # phone app files (app.js, style.css, images)
 
     pair = f"http://localhost:{CFG['port']}/pair"
 

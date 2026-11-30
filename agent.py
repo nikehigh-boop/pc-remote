@@ -42,13 +42,25 @@ PING_URL  = RELAY.replace("wss://", "https://").replace("ws://", "http://") + "/
 held: set[str] = set()
 screen_streaming = False
 screen_task: asyncio.Task | None = None
+# Current screen-view settings. Updated by every screen_start, so switching
+# monitors (or resizing) while streaming takes effect on the next frame.
+screen_params = {"w": 1280, "q": 55, "monitor": 0}
+mons: list = control.get_monitors()
+
+
+def active_monitor_rect():
+    i = screen_params.get("monitor", 0)
+    return mons[i] if 0 <= i < len(mons) else mons[0]
 
 
 def hello() -> str:
+    global mons
+    mons = control.get_monitors()  # re-check: a screen may have been plugged in
     return json.dumps({
         "t": "hello",
         "host": socket.gethostname(),
         "launchers": [l["name"] for l in CFG.get("launchers", [])],
+        "monitors": [{"w": r[2] - r[0], "h": r[3] - r[1]} for r in mons],
     })
 
 
@@ -65,7 +77,7 @@ def dispatch(msg: dict):
     elif t == "up":
         b = msg.get("b", "left"); control.button(b, False); held.discard(b)
     elif t == "abs":
-        control.move_abs(float(msg["x"]), float(msg["y"]))
+        control.move_abs(float(msg["x"]), float(msg["y"]), active_monitor_rect())
         if msg.get("click"):
             control.click(msg["click"], 1)
     elif t == "key":
@@ -91,12 +103,13 @@ def dispatch(msg: dict):
             control.launch(u)
 
 
-async def screen_loop(ws: aiohttp.ClientWebSocketResponse, w: int, q: int):
+async def screen_loop(ws: aiohttp.ClientWebSocketResponse):
     global screen_streaming
     loop = asyncio.get_running_loop()
     while screen_streaming and not ws.closed:
         try:
-            data = await loop.run_in_executor(None, control.screenshot_jpeg, w, q)
+            p = screen_params
+            data = await loop.run_in_executor(None, control.screenshot_jpeg, p["w"], p["q"], p["monitor"])
             await ws.send_bytes(data)
             await asyncio.sleep(0.12)
         except Exception:
@@ -133,11 +146,12 @@ async def run():
                                 if t == "client_joined":
                                     await ws.send_str(hello())
                                 elif t == "screen_start":
+                                    screen_params["w"] = max(320, min(2560, int(data.get("w", 1280))))
+                                    screen_params["q"] = max(20, min(90, int(data.get("q", 55))))
+                                    screen_params["monitor"] = max(0, min(int(data.get("monitor", 0)), len(mons) - 1))
                                     if not screen_streaming:
                                         screen_streaming = True
-                                        w = int(data.get("w", 1280))
-                                        q = int(data.get("q", 55))
-                                        screen_task = asyncio.create_task(screen_loop(ws, w, q))
+                                        screen_task = asyncio.create_task(screen_loop(ws))
                                 elif t in ("screen_stop", "client_left"):
                                     screen_streaming = False
                                     if screen_task:
