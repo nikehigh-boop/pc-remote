@@ -73,6 +73,7 @@ setManifest();
 
 // ------------------------------------------------------------ connection
 let ws = null, ready = false, retry = 0, authFailed = false, retryT;
+let monitors = [], activeMonitor = 0;
 
 function setStatus(state, text) {
   const d = $('#dot'); d.className = 'dot' + (state === 'on' ? ' on' : state === 'off' ? ' off' : '');
@@ -123,6 +124,8 @@ function connect() {
         history.replaceState(null, '', '/?k=' + encodeURIComponent(code));
         setManifest();
       }
+      monitors = m.monitors || []; activeMonitor = 0;
+      renderMonitors();
       renderLaunchers(m.launchers || []);
       renderPcList();
     } else if (m.t === 'auth' && !m.ok) {
@@ -338,12 +341,35 @@ tb.addEventListener('keydown', e => {
 const shot = $('#shot'), shotMsg = $('#shotMsg');
 let screenOn = false, frames = 0, fpsT = null, tapMode = 'left';
 
+function renderMonitors() {
+  const sel = $('#monitorSel');
+  if (!sel) return;
+  if (monitors.length <= 1) { sel.setAttribute('hidden', ''); return; }
+  sel.removeAttribute('hidden');
+  sel.innerHTML = '';
+  monitors.forEach((m, i) => {
+    const btn = document.createElement('button');
+    btn.innerHTML = `<svg><use href="#i-monitor"/></svg><span>${i === 0 ? 'Main' : 'Display ' + (i + 1)}</span>`;
+    if (i === activeMonitor) btn.classList.add('on');
+    btn.addEventListener('click', () => {
+      if (activeMonitor === i) return;
+      activeMonitor = i; renderMonitors();
+      sz = 1; szX = 0; szY = 0; szApply();
+      if (screenOn) {
+        const ww = Math.min(1920, Math.round(shot.parentElement.clientWidth * (window.devicePixelRatio || 1) * 1.2));
+        send({ t: 'screen_start', w: ww, q: 55, monitor: i });
+      }
+    });
+    sel.appendChild(btn);
+  });
+}
+
 function startScreen() {
   if (screenOn) return;
   screenOn = true; frames = 0;
   fpsT = setInterval(() => { $('#fps').textContent = frames + ' fps'; frames = 0; }, 1000);
   const w = Math.min(1920, Math.round(shot.parentElement.clientWidth * (window.devicePixelRatio || 1) * 1.2));
-  send({ t: 'screen_start', w, q: 55 });
+  send({ t: 'screen_start', w, q: 55, monitor: activeMonitor });
 }
 function stopScreen() {
   if (!screenOn) return;

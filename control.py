@@ -120,13 +120,26 @@ def move(dx, dy):
         _send([_mi(0x0001, ix, iy)])
 
 
-def move_abs(fx, fy):
-    x = int(max(0.0, min(1.0, fx)) * 65535)
-    y = int(max(0.0, min(1.0, fy)) * 65535)
-    if IS_WIN:
-        _send([_mi(0x0001 | 0x8000, x, y)])
-    else:
+def move_abs(fx, fy, monitor_rect=None):
+    if not IS_WIN:
         _log("abs", fx, fy)
+        return
+    if monitor_rect:
+        l, t, r, b = monitor_rect
+        px = l + fx * (r - l)
+        py = t + fy * (b - t)
+        # Map pixel coords to virtual-desktop 0-65535 range
+        vw = user32.GetSystemMetrics(78) or 1   # SM_CXVIRTUALSCREEN
+        vh = user32.GetSystemMetrics(79) or 1   # SM_CYVIRTUALSCREEN
+        ox = user32.GetSystemMetrics(76)        # SM_XVIRTUALSCREEN
+        oy = user32.GetSystemMetrics(77)        # SM_YVIRTUALSCREEN
+        x = int((px - ox) * 65535 / vw)
+        y = int((py - oy) * 65535 / vh)
+        _send([_mi(0x0001 | 0x8000 | 0x4000, x, y)])  # ABSOLUTE | VIRTUALDESK
+    else:
+        x = int(max(0.0, min(1.0, fx)) * 65535)
+        y = int(max(0.0, min(1.0, fy)) * 65535)
+        _send([_mi(0x0001 | 0x8000, x, y)])
 
 
 def button(b, down):
@@ -242,21 +255,47 @@ def launch(target):
     os.startfile(target)
 
 
-def screenshot_jpeg(width=1280, quality=60):
+def get_monitors():
+    """Return list of (left, top, right, bottom) per monitor, primary first."""
+    if not IS_WIN:
+        return [(0, 0, 1920, 1080)]
+    rects = []
+    MONITORENUMPROC = ctypes.WINFUNCTYPE(
+        ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p,
+        ctypes.POINTER(wintypes.RECT), ctypes.c_long,
+    )
+    def _cb(hMon, hdcMon, pRect, lParam):
+        r = pRect.contents
+        rects.append((r.left, r.top, r.right, r.bottom))
+        return 1
+    user32.EnumDisplayMonitors(None, None, MONITORENUMPROC(_cb), 0)
+    # Primary monitor always has top-left at (0, 0)
+    rects.sort(key=lambda r: (0 if r[0] == 0 and r[1] == 0 else 1, r[0], r[1]))
+    return rects or [(0, 0, 1920, 1080)]
+
+
+def screenshot_jpeg(width=1280, quality=60, monitor=0):
     from PIL import Image, ImageDraw
+    mons = get_monitors()
+    bbox = mons[min(monitor, len(mons) - 1)]
     try:
         from PIL import ImageGrab
-        img = ImageGrab.grab()
+        try:
+            img = ImageGrab.grab(bbox=bbox, all_screens=True)
+        except TypeError:
+            img = ImageGrab.grab(bbox=bbox)
     except Exception:
-        img = Image.new("RGB", (1920, 1080), (18, 22, 30))
+        img = Image.new("RGB", (max(1, bbox[2] - bbox[0]), max(1, bbox[3] - bbox[1])), (18, 22, 30))
         ImageDraw.Draw(img).text((40, 40), "Screen preview (simulated)", fill=(61, 242, 255))
     img = img.convert("RGB")
-    if IS_WIN:  # draw the cursor so you can see where it is
+    if IS_WIN:
         pt = wintypes.POINT()
         if user32.GetCursorPos(ctypes.byref(pt)):
-            r = max(6, img.width // 160)
-            d = ImageDraw.Draw(img)
-            d.ellipse((pt.x - r, pt.y - r, pt.x + r, pt.y + r), outline=(61, 242, 255), width=max(2, r // 3))
+            cx, cy = pt.x - bbox[0], pt.y - bbox[1]
+            if 0 <= cx < img.width and 0 <= cy < img.height:
+                r = max(6, img.width // 160)
+                d = ImageDraw.Draw(img)
+                d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(61, 242, 255), width=max(2, r // 3))
     if img.width > width:
         img = img.resize((width, round(img.height * width / img.width)), Image.BILINEAR)
     buf = io.BytesIO()

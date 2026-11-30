@@ -128,7 +128,7 @@ async def screen(request):
     return web.Response(body=data, content_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
-def handle(msg, held):
+def handle(msg, held, monitor_rect=None):
     t = msg.get("t")
     if t == "move":
         control.move(float(msg.get("dx", 0)), float(msg.get("dy", 0)))
@@ -145,7 +145,7 @@ def handle(msg, held):
         control.button(b, False)
         held.discard(b)
     elif t == "abs":
-        control.move_abs(float(msg["x"]), float(msg["y"]))
+        control.move_abs(float(msg["x"]), float(msg["y"]), monitor_rect)
         if msg.get("click"):
             control.click(msg["click"], 1)
     elif t == "key":
@@ -178,15 +178,17 @@ async def ws_handler(request):
         await ws.send_json({"t": "auth", "ok": False, "reason": status})
         await ws.close()
         return ws
+    mons = control.get_monitors()
     await ws.send_json({
         "t": "hello",
         "host": socket.gethostname(),
         "launchers": [l["name"] for l in CFG["launchers"]],
+        "monitors": [{"w": r[2] - r[0], "h": r[3] - r[1]} for r in mons],
     })
     print(f"  phone connected: {request.remote}")
     held = set()
     screen_task = None
-    screen_params = {"w": 1280, "q": 55}
+    screen_params = {"w": 1280, "q": 55, "monitor": 0}
 
     async def screen_loop():
         while True:
@@ -196,7 +198,7 @@ async def ws_handler(request):
             try:
                 data = await asyncio.get_running_loop().run_in_executor(
                     None, control.screenshot_jpeg,
-                    screen_params["w"], screen_params["q"]
+                    screen_params["w"], screen_params["q"], screen_params.get("monitor", 0)
                 )
                 await ws.send_bytes(data)
             except asyncio.CancelledError:
@@ -216,6 +218,7 @@ async def ws_handler(request):
                 elif t == "screen_start":
                     screen_params["w"] = int(msg.get("w", 1280))
                     screen_params["q"] = int(msg.get("q", 55))
+                    screen_params["monitor"] = min(int(msg.get("monitor", 0)), len(mons) - 1)
                     if screen_task is None or screen_task.done():
                         screen_task = asyncio.create_task(screen_loop())
                 elif t == "screen_stop":
@@ -223,7 +226,9 @@ async def ws_handler(request):
                         screen_task.cancel()
                     screen_task = None
                 else:
-                    handle(msg, held)
+                    mon_i = screen_params.get("monitor", 0)
+                    mon_rect = mons[mon_i] if mon_i < len(mons) else mons[0]
+                    handle(msg, held, mon_rect)
             except Exception as e:
                 print("  bad message:", e)
     finally:
