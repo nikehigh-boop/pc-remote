@@ -28,7 +28,7 @@ let RELAY = '';
 fetch('/api/config')
   .then(r => r.json())
   .then(c => {
-    let r = (c.relay || '').replace(/\/$/, '');
+    let r = (c.relay || '').replace(/^﻿/, '').trim().replace(/\/$/, '');
     if (r.startsWith('https://')) r = r.replace('https://', 'wss://');
     if (r.startsWith('http://'))  r = r.replace('http://', 'ws://');
     RELAY = r;
