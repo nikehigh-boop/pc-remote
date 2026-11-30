@@ -5,3 +5,5 @@ dist/
 *.egg-info/
 .DS_Store
 config.json
+
+.vercel
