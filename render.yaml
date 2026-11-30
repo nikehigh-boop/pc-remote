@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: pcremote-relay
+    runtime: python
+    buildCommand: pip install aiohttp
+    startCommand: python relay.py
+    envVars:
+      - key: PORT
+        generateValue: false

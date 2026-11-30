@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/manifest.webmanifest", "destination": "/api/manifest" },
+    { "source": "/", "destination": "/public/index.html" },
+    { "source": "/(style.css|app.js|icon-:file)", "destination": "/public/$1" }
+  ]
+}

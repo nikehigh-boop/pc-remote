@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PC Remote — Pair your phone</title>
+<link rel="icon" href="/static/icon-192.png">
+<style>
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:#07080b;color:#e9edf4;font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+  .card{display:flex;gap:44px;align-items:center;background:#0f1219;border:1px solid #1f2532;border-radius:24px;padding:40px 48px;max-width:860px}
+  .qr{background:#fff;border-radius:16px;padding:10px;box-shadow:0 0 60px #3df2ff33}
+  .qr img{display:block;width:260px;height:260px;image-rendering:pixelated}
+  h1{margin:0 0 6px;font-size:28px}
+  .dim{color:#7d8698}
+  .code{font:700 30px/1 ui-monospace,Consolas,monospace;letter-spacing:.18em;color:#3df2ff;margin:6px 0 18px}
+  .url{font:14px ui-monospace,Consolas,monospace;background:#151a24;border:1px solid #1f2532;border-radius:10px;padding:10px 12px;word-break:break-all}
+  ol{padding-left:20px;margin:18px 0 0;color:#aab3c4}
+  li{margin:4px 0}
+  b{color:#e9edf4}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="qr"><img src="data:image/png;base64,{{QR}}" alt="QR code"></div>
+    <div>
+      <h1>Scan with your phone</h1>
+      <div class="dim">Pairing code</div>
+      <div class="code">{{CODE}}</div>
+      <div class="url">{{URL}}</div>
+      <ol>
+        <li>Phone and PC on the <b>same Wi-Fi</b>.</li>
+        <li>Point your phone camera at the QR code and open the link.</li>
+        <li>Add it to your home screen: <b>Share → Add to Home Screen</b> (iPhone) or <b>⋮ → Add to Home screen</b> (Android).</li>
+        <li>If it won't connect, allow Python through Windows Firewall on <b>Private networks</b>.</li>
+      </ol>
+    </div>
+  </div>
+</body>
+</html>

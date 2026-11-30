@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07080b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PC Remote">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="/style.css">
+<title>PC Remote</title>
+</head>
+<body>
+<header class="top">
+  <div class="status"><span id="dot" class="dot"></span><span id="host">Connecting…</span></div>
+  <button id="kbBtn" class="iconbtn" aria-label="Keyboard" title="Keyboard">
+    <svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7 14h10"/></svg>
+  </button>
+</header>
+
+<main>
+  <!-- MOUSE -->
+  <section id="tab-mouse" class="tab active">
+    <div id="pad" class="pad">
+      <div class="pad-hint">
+        <b>Move</b> 1 finger · <b>Click</b> tap · <b>Right-click</b> 2-finger tap<br>
+        <b>Scroll</b> 2 fingers · <b>Drag</b> press &amp; hold, then move
+      </div>
+      <div id="scrollStrip" class="strip" aria-label="Scroll strip"><span></span><span></span><span></span></div>
+    </div>
+    <div class="mbtns">
+      <button class="mbtn" data-btn="left">L</button>
+      <button class="mbtn mid" data-btn="middle">M</button>
+      <button class="mbtn" data-btn="right">R</button>
+    </div>
+  </section>
+
+  <!-- KEYS -->
+  <section id="tab-keys" class="tab">
+    <div class="typebox-wrap">
+      <input id="typeBox" class="typebox" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" >
+      <span class="tb-hint">Tap here and type — goes straight to your PC</span>
+    </div>
+    <div class="mods">
+      <button class="mod" data-mod="ctrl">Ctrl</button>
+      <button class="mod" data-mod="alt">Alt</button>
+      <button class="mod" data-mod="shift">Shift</button>
+      <button class="mod" data-mod="win">Win</button>
+    </div>
+    <div class="grid g5">
+      <button data-key="esc">Esc</button>
+      <button data-key="tab">Tab</button>
+      <button data-key="up" data-repeat>↑</button>
+      <button data-key="backspace" data-repeat>⌫</button>
+      <button data-key="delete">Del</button>
+      <button data-key="home">Home</button>
+      <button data-key="left" data-repeat>←</button>
+      <button data-key="down" data-repeat>↓</button>
+      <button data-key="right" data-repeat>→</button>
+      <button data-key="end">End</button>
+      <button data-key="pageup" data-repeat>PgUp</button>
+      <button data-key="pagedown" data-repeat>PgDn</button>
+      <button data-key="space" class="span2">Space</button>
+      <button data-key="enter" class="accent">Enter</button>
+    </div>
+    <div class="frow">
+      <button data-key="f1">F1</button><button data-key="f2">F2</button><button data-key="f3">F3</button>
+      <button data-key="f4">F4</button><button data-key="f5">F5</button><button data-key="f6">F6</button>
+      <button data-key="f7">F7</button><button data-key="f8">F8</button><button data-key="f9">F9</button>
+      <button data-key="f10">F10</button><button data-key="f11">F11</button><button data-key="f12">F12</button>
+    </div>
+    <h3>Shortcuts</h3>
+    <div class="grid g4 small">
+      <button data-combo="ctrl+c">Copy</button>
+      <button data-combo="ctrl+v">Paste</button>
+      <button data-combo="ctrl+x">Cut</button>
+      <button data-combo="ctrl+a">Select all</button>
+      <button data-combo="ctrl+z">Undo</button>
+      <button data-combo="ctrl+y">Redo</button>
+      <button data-combo="ctrl+s">Save</button>
+      <button data-combo="ctrl+f">Find</button>
+      <button data-combo="alt+tab">Alt+Tab</button>
+      <button data-combo="win+tab">Task view</button>
+      <button data-combo="win+d">Desktop</button>
+      <button data-combo="alt+f4">Close app</button>
+      <button data-combo="ctrl+t">New tab</button>
+      <button data-combo="ctrl+w">Close tab</button>
+      <button data-combo="ctrl+shift+t">Reopen tab</button>
+      <button data-combo="win+e">Explorer</button>
+      <button data-combo="win+shift+s">Snip</button>
+      <button data-combo="ctrl+shift+esc">Task Mgr</button>
+      <button data-combo="ctrl+plus">Zoom +</button>
+      <button data-combo="ctrl+minus">Zoom −</button>
+    </div>
+  </section>
+
+  <!-- MEDIA -->
+  <section id="tab-media" class="tab">
+    <div class="media-main">
+      <button class="round" data-key="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5v14M19 5 9 12l10 7z"/></svg></button>
+      <button class="round big accent" data-key="playpause" aria-label="Play/Pause"><svg viewBox="0 0 24 24"><path d="M3.5 6v12l9-6z"/><path d="M16 6.5v11M20.5 6.5v11" class="thin"/></svg></button>
+      <button class="round" data-key="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M18 5v14M5 5l10 7-10 7z"/></svg></button>
+    </div>
+    <div class="vol">
+      <button class="round" data-key="volume_down" data-repeat aria-label="Volume down"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 12h4"/></svg></button>
+      <button class="round" data-key="volume_mute" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="m17 9 5 6m0-6-5 6"/></svg></button>
+      <button class="round" data-key="volume_up" data-repeat aria-label="Volume up"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 12h4M19 10v4"/></svg></button>
+    </div>
+    <h3>Player controls</h3>
+    <div class="grid g4">
+      <button data-key="left" data-repeat>⏪ 5s</button>
+      <button data-key="space">Space</button>
+      <button data-key="right" data-repeat>5s ⏩</button>
+      <button data-key="f">Fullscreen</button>
+      <button data-key="j" data-repeat>« 10s</button>
+      <button data-key="k">YT ⏯</button>
+      <button data-key="l" data-repeat>10s »</button>
+      <button data-key="esc">Esc</button>
+      <button data-key="browser_back">◀ Back</button>
+      <button data-key="browser_forward">Fwd ▶</button>
+      <button data-key="browser_refresh">Reload</button>
+      <button data-key="f11">F11</button>
+    </div>
+  </section>
+
+  <!-- SCREEN -->
+  <section id="tab-screen" class="tab">
+    <div class="screen-bar">
+      <div class="seg">
+        <button id="tapClick" class="on">Tap = click</button>
+        <button id="tapMove">Tap = move</button>
+      </div>
+      <span id="fps" class="dim">—</span>
+    </div>
+    <div class="shot-wrap"><img id="shot" alt="Your PC screen"><div id="shotMsg" class="shot-msg">Loading screen…</div></div>
+    <div class="mbtns">
+      <button class="mbtn" data-btn="left">L</button>
+      <button class="mbtn mid" data-key-direct="enter">Enter</button>
+      <button class="mbtn" data-btn="right">R</button>
+    </div>
+    <p class="dim small-note">Shows your main monitor. Rotate your phone for a bigger view.</p>
+  </section>
+
+  <!-- MORE -->
+  <section id="tab-more" class="tab">
+    <h3>Power</h3>
+    <div class="grid g2">
+      <button data-power="lock">🔒 Lock</button>
+      <button data-power="screenoff">🌙 Screen off</button>
+    </div>
+    <div class="grid g3 hold-row">
+      <button class="hold" data-power="sleep" data-hold><span class="fill"></span><span class="lbl">Sleep</span></button>
+      <button class="hold warn" data-power="restart" data-hold><span class="fill"></span><span class="lbl">Restart</span></button>
+      <button class="hold danger" data-power="shutdown" data-hold><span class="fill"></span><span class="lbl">Shut down</span></button>
+    </div>
+    <p class="dim small-note">Hold Sleep / Restart / Shut down for 1 second.</p>
+
+    <h3>Open on PC</h3>
+    <form id="urlForm" class="urlrow">
+      <input id="urlBox" type="url" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="Paste a link…">
+      <button class="accent">Open</button>
+    </form>
+    <div id="launchers" class="grid g2 small"></div>
+
+    <h3>My PCs</h3>
+    <div id="pcList"></div>
+    <button id="addPcBtn" class="ghost">+ Add another PC</button>
+    <div id="addPcForm" class="add-pc-form" style="display:none">
+      <input id="newPcName" placeholder="Name (e.g. Office PC)" autocomplete="off" autocorrect="off">
+      <input id="newPcHost" placeholder="Pairing code for that PC" autocapitalize="characters" autocomplete="off">
+      <div class="add-pc-btns">
+        <button id="saveNewPc" class="accent">Save</button>
+        <button id="cancelAddPc">Cancel</button>
+      </div>
+    </div>
+
+    <h3>Settings</h3>
+    <div class="settings">
+      <label>Pointer speed <input type="range" id="sens" min="0.4" max="4" step="0.1"></label>
+      <label>Acceleration <input type="range" id="accel" min="0" max="2" step="0.1"></label>
+      <label>Scroll speed <input type="range" id="scrollSpd" min="0.5" max="10" step="0.5"></label>
+      <label class="check"><input type="checkbox" id="natural"> Natural scrolling (like a phone)</label>
+      <label class="check"><input type="checkbox" id="haptics"> Vibrate on click</label>
+    </div>
+    <button id="forget" class="ghost">Forget this PC / change code</button>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button data-tab="mouse" class="active"><svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg>Mouse</button>
+  <button data-tab="keys"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7 14h10"/></svg>Keys</button>
+  <button data-tab="media"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>Media</button>
+  <button data-tab="screen"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Screen</button>
+  <button data-tab="more"><svg viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.3 7a8 8 0 1 0 11.4 0"/></svg>More</button>
+</nav>
+
+<div id="overlay" class="overlay hidden">
+  <div class="card">
+    <div class="logo"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
+    <h2 id="ovTitle">Pair with your PC</h2>
+    <p id="ovText" class="dim">Enter the pairing code shown when PC Remote starts on your PC.</p>
+    <form id="pairForm">
+      <input id="codeBox" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="16" placeholder="ABCD2345">
+      <button class="accent">Connect</button>
+    </form>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>
