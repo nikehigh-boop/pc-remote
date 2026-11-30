@@ -101,8 +101,7 @@ async def index(request):
 
 
 async def api_config(request):
-    # On the same Wi-Fi the phone talks straight to this PC; on Vercel it uses the relay.
-    return web.json_response({"relay": f"http://{request.host}"}, headers={"Cache-Control": "no-store"})
+    return web.json_response({"relay": CFG.get("relay", "")}, headers={"Cache-Control": "no-store"})
 
 
 async def manifest(request):
