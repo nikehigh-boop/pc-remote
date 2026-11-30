@@ -199,8 +199,10 @@ async def ws_handler(request):
                     screen_params["w"], screen_params["q"]
                 )
                 await ws.send_bytes(data)
-            except Exception:
-                break
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                print(f"  screen error: {e}")
 
     try:
         async for m in ws:

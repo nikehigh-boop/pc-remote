@@ -8,8 +8,9 @@ const DEF = { sens: 1.6, accel: 0.8, scrollSpd: 3, natural: true, haptics: true 
 const S = Object.assign({}, DEF, JSON.parse(localStorage.getItem('pcr_settings') || '{}'));
 const saveS = () => localStorage.setItem('pcr_settings', JSON.stringify(S));
 for (const id of ['sens', 'accel', 'scrollSpd']) {
-  const el = $('#' + id); el.value = S[id];
-  el.addEventListener('input', () => { S[id] = parseFloat(el.value); saveS(); });
+  const el = $('#' + id), out = $('#' + id + 'Val');
+  el.value = S[id]; paintRange(el); if (out) out.value = S[id];
+  el.addEventListener('input', () => { S[id] = parseFloat(el.value); saveS(); paintRange(el); if (out) out.value = S[id]; });
 }
 for (const id of ['natural', 'haptics']) {
   const el = $('#' + id); el.checked = S[id];
@@ -21,6 +22,11 @@ let toastT;
 function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+function paintRange(el) {
+  const v = parseFloat(el.value), lo = parseFloat(el.min), hi = parseFloat(el.max);
+  el.style.setProperty('--p', ((v - lo) / (hi - lo) * 100).toFixed(1) + '%');
 }
 
 // ------------------------------------------------------------ relay config
@@ -71,14 +77,18 @@ let ws = null, ready = false, retry = 0, authFailed = false, retryT;
 function setStatus(state, text) {
   const d = $('#dot'); d.className = 'dot' + (state === 'on' ? ' on' : state === 'off' ? ' off' : '');
   $('#host').textContent = text;
+  const st = $('#statusText'); if (st) st.textContent = state === 'on' ? 'Connected' : text;
 }
 function showOverlay(title, text, showForm = true) {
   $('#ovTitle').textContent = title; $('#ovText').textContent = text;
   $('#pairForm').style.display = showForm ? '' : 'none';
+  const rb = $('#retryBtn'); if (rb) rb.hidden = showForm;
   $('#overlay').classList.remove('hidden');
   if (showForm) { $('#codeBox').value = code; }
 }
 const hideOverlay = () => $('#overlay').classList.add('hidden');
+const rb = $('#retryBtn');
+if (rb) rb.addEventListener('click', () => { hideOverlay(); retry = 0; connect(); });
 
 function connect() {
   clearTimeout(retryT);
@@ -304,6 +314,7 @@ const tbWrap = tb.parentElement;
 const paintTb = () => tbWrap.classList.toggle('has-text', tb.value.length > 1);
 const resetBox = () => { tb.value = SENT; prev = SENT; paintTb(); };
 resetBox();
+$('#tbClear').addEventListener('click', () => { resetBox(); });
 tb.addEventListener('focus', () => { if (!tb.value.startsWith(SENT)) resetBox(); });
 tb.addEventListener('input', () => {
   let v = tb.value, i = 0;
@@ -366,7 +377,9 @@ $$('[data-power]').forEach(b => {
 function renderLaunchers(names) {
   const box = $('#launchers'); box.innerHTML = '';
   names.forEach((n, i) => {
-    const b = document.createElement('button'); b.textContent = n;
+    const b = document.createElement('button');
+    b.innerHTML = '<svg><use href="#i-open"/></svg><span></span>';
+    b.querySelector('span').textContent = n;
     b.addEventListener('click', () => { send({ t: 'launch', i }); buzz(); toast('Opening ' + n); });
     box.appendChild(b);
   });

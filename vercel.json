@@ -2,6 +2,8 @@
   "rewrites": [
     { "source": "/manifest.webmanifest", "destination": "/api/manifest" },
     { "source": "/", "destination": "/public/index.html" },
-    { "source": "/(style.css|app.js|icon-:file)", "destination": "/public/$1" }
+    { "source": "/(style.css|app.js)", "destination": "/public/$1" },
+    { "source": "/(hero.jpg|bg-mobile.jpg|bg-desktop.jpg)", "destination": "/public/$1" },
+    { "source": "/(icon-:file)", "destination": "/public/$1" }
   ]
 }
