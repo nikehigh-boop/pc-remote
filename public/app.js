@@ -351,13 +351,88 @@ function stopScreen() {
   send({ t: 'screen_stop' });
 }
 
-shot.addEventListener('click', e => {
-  const r = shot.getBoundingClientRect();
-  send({ t: 'abs', x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, click: tapMode });
-  buzz();
-});
 $('#tapClick').addEventListener('click', () => { tapMode = 'left'; $('#tapClick').classList.add('on'); $('#tapMove').classList.remove('on'); });
 $('#tapMove').addEventListener('click', () => { tapMode = null; $('#tapMove').classList.add('on'); $('#tapClick').classList.remove('on'); });
+
+// ---- pinch-to-zoom + tap on screen ----
+const shotWrap = shot.parentElement;
+let sz = 1, szX = 0, szY = 0;
+const szPts = {};
+let szPin = null, szPan = null, szTap = null, szMoved = false;
+
+function szApply() {
+  shot.style.transform = sz === 1 && szX === 0 && szY === 0 ? '' : `translate(${szX}px,${szY}px) scale(${sz})`;
+}
+function szClamp() {
+  if (sz <= 1) { sz = 1; szX = 0; szY = 0; return; }
+  const cW = shotWrap.clientWidth, iH = shot.clientHeight || cW * 0.5625;
+  szX = Math.max(cW * (1 - sz), Math.min(0, szX));
+  szY = Math.max(iH * (1 - sz), Math.min(0, szY));
+}
+
+shotWrap.addEventListener('touchstart', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) szPts[t.identifier] = {x: t.clientX, y: t.clientY};
+  const ids = Object.keys(szPts);
+  if (ids.length >= 2) {
+    const a = szPts[ids[0]], b = szPts[ids[1]];
+    const rect = shotWrap.getBoundingClientRect();
+    szPin = {
+      dist: Math.hypot(b.x - a.x, b.y - a.y),
+      s0: sz, x0: szX, y0: szY,
+      cx: (a.x + b.x) / 2 - rect.left,
+      cy: (a.y + b.y) / 2 - rect.top
+    };
+    szPan = null; szTap = null;
+  } else if (ids.length === 1) {
+    const t = e.changedTouches[0];
+    szPan = {lx: t.clientX, ly: t.clientY, x0: szX, y0: szY};
+    szTap = {x: t.clientX, y: t.clientY}; szMoved = false;
+  }
+}, {passive: false});
+
+shotWrap.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) szPts[t.identifier] = {x: t.clientX, y: t.clientY};
+  const ids = Object.keys(szPts);
+  if (szPin && ids.length >= 2) {
+    const a = szPts[ids[0]], b = szPts[ids[1]];
+    const dist = Math.hypot(b.x - a.x, b.y - a.y);
+    const newSz = Math.max(1, Math.min(5, szPin.s0 * dist / szPin.dist));
+    szX = szPin.cx - (szPin.cx - szPin.x0) * (newSz / szPin.s0);
+    szY = szPin.cy - (szPin.cy - szPin.y0) * (newSz / szPin.s0);
+    sz = newSz; szClamp(); szApply();
+  } else if (szPan && ids.length === 1) {
+    const t = e.changedTouches[0];
+    if (Math.hypot(t.clientX - szPan.lx, t.clientY - szPan.ly) > 5) szMoved = true;
+    if (sz > 1) {
+      szX = szPan.x0 + (t.clientX - szPan.lx);
+      szY = szPan.y0 + (t.clientY - szPan.ly);
+      szClamp(); szApply();
+    }
+  }
+}, {passive: false});
+
+function szEnd(e) {
+  e.preventDefault();
+  for (const t of e.changedTouches) delete szPts[t.identifier];
+  const remaining = Object.keys(szPts).length;
+  if (remaining === 0) {
+    if (!szMoved && szTap) {
+      const r = shot.getBoundingClientRect();
+      if (r.width > 0) send({ t: 'abs', x: (szTap.x - r.left) / r.width, y: (szTap.y - r.top) / r.height, click: tapMode });
+      buzz();
+    }
+    if (sz < 1.1) { sz = 1; szX = 0; szY = 0; szApply(); }
+    szPin = null; szPan = null; szTap = null;
+  } else if (remaining === 1) {
+    szPin = null;
+    const id = Object.keys(szPts)[0];
+    szPan = {lx: szPts[id].x, ly: szPts[id].y, x0: szX, y0: szY};
+  }
+}
+shotWrap.addEventListener('touchend', szEnd, {passive: false});
+shotWrap.addEventListener('touchcancel', szEnd, {passive: false});
 
 // ------------------------------------------------------------ power
 $$('[data-power]').forEach(b => {

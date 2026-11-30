@@ -171,8 +171,8 @@ main{flex:1;min-height:0;position:relative}
 .seg button svg{width:17px;height:17px}
 .seg button.on{background:linear-gradient(180deg,#55e5f32e,#55e5f314);color:var(--accent);box-shadow:inset 0 0 0 1px #55e5f355}
 .shot-wrap{position:relative;border-radius:var(--r);overflow:hidden;background:#000;min-height:170px;display:grid;place-items:center;
-  border:1px solid var(--border);box-shadow:0 20px 40px -24px #000,0 0 0 4px #ffffff06}
-#shot{display:block;width:100%;height:auto;touch-action:manipulation}
+  border:1px solid var(--border);box-shadow:0 20px 40px -24px #000,0 0 0 4px #ffffff06;touch-action:none}
+#shot{display:block;width:100%;height:auto;touch-action:none;transform-origin:0 0;will-change:transform}
 .shot-msg{position:absolute;color:var(--text3);font-size:13px}
 
 /* ---------- more ---------- */
