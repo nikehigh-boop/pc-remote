@@ -185,19 +185,48 @@ async def ws_handler(request):
     })
     print(f"  phone connected: {request.remote}")
     held = set()
+    screen_task = None
+    screen_params = {"w": 1280, "q": 55}
+
+    async def screen_loop():
+        while True:
+            await asyncio.sleep(1 / 8)
+            if ws.closed:
+                break
+            try:
+                data = await asyncio.get_running_loop().run_in_executor(
+                    None, control.screenshot_jpeg,
+                    screen_params["w"], screen_params["q"]
+                )
+                await ws.send_bytes(data)
+            except Exception:
+                break
+
     try:
         async for m in ws:
             if m.type != WSMsgType.TEXT:
                 continue
             try:
                 msg = json.loads(m.data)
-                if msg.get("t") == "ping":
+                t = msg.get("t")
+                if t == "ping":
                     await ws.send_json({"t": "pong", "id": msg.get("id")})
+                elif t == "screen_start":
+                    screen_params["w"] = int(msg.get("w", 1280))
+                    screen_params["q"] = int(msg.get("q", 55))
+                    if screen_task is None or screen_task.done():
+                        screen_task = asyncio.create_task(screen_loop())
+                elif t == "screen_stop":
+                    if screen_task and not screen_task.done():
+                        screen_task.cancel()
+                    screen_task = None
                 else:
                     handle(msg, held)
             except Exception as e:
                 print("  bad message:", e)
     finally:
+        if screen_task and not screen_task.done():
+            screen_task.cancel()
         for b in list(held):  # never leave a mouse button stuck down
             control.button(b, False)
         print(f"  phone disconnected: {request.remote}")
