@@ -7,9 +7,15 @@ const $$ = s => [...document.querySelectorAll(s)];
 const DEF = { sens: 1.6, accel: 0.8, scrollSpd: 3, natural: true, haptics: true };
 const S = Object.assign({}, DEF, JSON.parse(localStorage.getItem('pcr_settings') || '{}'));
 const saveS = () => localStorage.setItem('pcr_settings', JSON.stringify(S));
+const fmt = { sens: v => v.toFixed(1) + '×', accel: v => v ? v.toFixed(1) + '×' : 'Off', scrollSpd: v => v.toFixed(1) + '×' };
+function paintRange(el, id) {
+  const p = (el.value - el.min) / (el.max - el.min) * 100;
+  el.style.setProperty('--p', p + '%');
+  const out = $('#' + id + 'Val'); if (out) out.textContent = fmt[id](parseFloat(el.value));
+}
 for (const id of ['sens', 'accel', 'scrollSpd']) {
-  const el = $('#' + id); el.value = S[id];
-  el.addEventListener('input', () => { S[id] = parseFloat(el.value); saveS(); });
+  const el = $('#' + id); el.value = S[id]; paintRange(el, id);
+  el.addEventListener('input', () => { S[id] = parseFloat(el.value); saveS(); paintRange(el, id); });
 }
 for (const id of ['natural', 'haptics']) {
   const el = $('#' + id); el.checked = S[id];
@@ -23,28 +29,9 @@ function toast(msg) {
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1600);
 }
 
-// ------------------------------------------------------------ pairing code / multi-PC
+// ------------------------------------------------------------ pairing code
 const params = new URLSearchParams(location.search);
-let pcs = JSON.parse(localStorage.getItem('pcr_pcs') || '[]');
-let activePcId = +(localStorage.getItem('pcr_active_id') || 0);
-const getActivePc = () => pcs.find(p => p.id === activePcId) || pcs[0] || null;
-const savePcs = () => {
-  localStorage.setItem('pcr_pcs', JSON.stringify(pcs));
-  localStorage.setItem('pcr_active_id', String(activePcId));
-};
-const urlCode = (params.get('k') || '').trim().toUpperCase();
-if (urlCode) {
-  let pc = pcs.find(p => p.host === location.host);
-  if (pc) { pc.code = urlCode; }
-  else { pc = { id: Date.now(), name: location.hostname, host: location.host, code: urlCode }; pcs.push(pc); }
-  activePcId = pc.id; savePcs();
-} else if (pcs.length === 0) {
-  const old = (localStorage.getItem('pcr_code') || '').trim().toUpperCase();
-  if (old) { const pc = { id: Date.now(), name: location.hostname, host: location.host, code: old }; pcs.push(pc); activePcId = pc.id; savePcs(); }
-} else if (!pcs.find(p => p.id === activePcId)) {
-  activePcId = pcs[0].id;
-}
-let code = (getActivePc() || {}).code || '';
+let code = (params.get('k') || localStorage.getItem('pcr_code') || '').trim().toUpperCase();
 function setManifest() {
   let l = document.querySelector('link[rel=manifest]');
   if (!l) { l = document.createElement('link'); l.rel = 'manifest'; document.head.appendChild(l); }
@@ -56,11 +43,18 @@ setManifest();
 let ws = null, ready = false, retry = 0, authFailed = false, retryT;
 function setStatus(state, text) {
   const d = $('#dot'); d.className = 'dot' + (state === 'on' ? ' on' : state === 'off' ? ' off' : '');
-  $('#host').textContent = text;
+  if (state === 'on') {
+    $('#host').textContent = text; $('#statusText').textContent = 'Connected';
+    try { localStorage.setItem('pcr_host', text); } catch (e) {}
+  } else {
+    $('#host').textContent = localStorage.getItem('pcr_host') || 'PC Remote';
+    $('#statusText').textContent = text;
+  }
 }
 function showOverlay(title, text, showForm = true) {
   $('#ovTitle').textContent = title; $('#ovText').textContent = text;
   $('#pairForm').style.display = showForm ? '' : 'none';
+  $('#retryBtn').hidden = showForm;
   $('#overlay').classList.remove('hidden');
   if (showForm) { $('#codeBox').value = code; }
 }
@@ -68,41 +62,37 @@ const hideOverlay = () => $('#overlay').classList.add('hidden');
 
 function connect() {
   clearTimeout(retryT);
-  const pc = getActivePc();
-  if (!pc) { showOverlay(‘Pair with your PC’, ‘Enter the pairing code shown on your PC.’); return; }
-  code = pc.code;
+  if (!code) { showOverlay('Pair with your PC', 'Enter the pairing code shown on your PC.'); return; }
   if (ws && ws.readyState <= 1) return;
   authFailed = false;
-  setStatus(‘wait’, ‘Connecting…’);
-  const proto = location.protocol === ‘https:’ ? ‘wss’ : ‘ws’;
-  ws = new WebSocket(`${proto}://${pc.host}/ws?k=${encodeURIComponent(code)}`);
+  setStatus('wait', 'Connecting…');
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws?k=${encodeURIComponent(code)}`);
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
-    if (m.t === ‘hello’) {
+    if (m.t === 'hello') {
       ready = true; retry = 0; hideOverlay();
-      setStatus(‘on’, m.host);
-      if (pc.name === location.hostname || pc.name === pc.host) { pc.name = m.host; savePcs(); }
-      if (new URLSearchParams(location.search).get(‘k’) !== code) {
-        history.replaceState(null, ‘’, ‘/?k=’ + encodeURIComponent(code));
+      setStatus('on', m.host);
+      localStorage.setItem('pcr_code', code);
+      if (new URLSearchParams(location.search).get('k') !== code) {
+        history.replaceState(null, '', '/?k=' + encodeURIComponent(code)); // so "Add to Home Screen" keeps the code
         setManifest();
       }
       renderLaunchers(m.launchers || []);
-      renderPcList();
-    } else if (m.t === ‘auth’ && !m.ok) {
+    } else if (m.t === 'auth' && !m.ok) {
       authFailed = true;
-      if (m.reason === ‘locked’) showOverlay(‘Too many tries’, ‘Wait 5 minutes, then try again.’);
-      else showOverlay(‘Wrong code’, ‘Check the pairing code on your PC and try again.’);
-      setStatus(‘off’, ‘Not paired’);
-    } else if (m.t === ‘pong’) {
-      $(‘#host’).title = `${Math.round(performance.now() - m.id)} ms`;
+      if (m.reason === 'locked') showOverlay('Too many tries', 'Wait 5 minutes, then try again.');
+      else showOverlay('Wrong code', 'Check the pairing code on your PC and try again.');
+      setStatus('off', 'Not paired');
+    } else if (m.t === 'pong') {
+      $('#host').title = `${Math.round(performance.now() - m.id)} ms`;
     }
   };
   ws.onclose = () => {
     ready = false;
     if (authFailed) return;
-    setStatus(‘off’, ‘Reconnecting…’);
-    renderPcList();
-    if (retry > 3) showOverlay(‘Can’t reach your PC’, ‘Make sure PC Remote is running on your PC and your phone is on the same Wi-Fi.’, false);
+    setStatus('off', 'Reconnecting…');
+    if (retry > 3) showOverlay('Can’t reach your PC', 'Make sure PC Remote is running on your PC and your phone is on the same Wi-Fi.', false);
     retryT = setTimeout(connect, Math.min(4000, 400 * 2 ** retry++));
   };
 }
@@ -114,30 +104,19 @@ setInterval(() => send({ t: 'ping', id: performance.now() }), 10000);
 
 $('#pairForm').addEventListener('submit', e => {
   e.preventDefault();
-  const newCode = $('#codeBox').value.trim().toUpperCase().replace(/\s+/g, '');
-  if (!newCode) return;
-  let pc = getActivePc();
-  if (pc) { pc.code = newCode; savePcs(); }
-  else { pc = { id: Date.now(), name: location.hostname, host: location.host, code: newCode }; pcs.push(pc); activePcId = pc.id; savePcs(); }
-  code = newCode;
+  code = $('#codeBox').value.trim().toUpperCase().replace(/\s+/g, '');
+  if (!code) return;
   setManifest(); hideOverlay(); retry = 0;
   if (ws) { ws.onclose = null; ws.close(); ws = null; }
   connect();
 });
+$('#retryBtn').addEventListener('click', () => { retry = 0; buzz(); connect(); });
 $('#forget').addEventListener('click', () => {
-  const ap = getActivePc();
-  if (ap) { pcs = pcs.filter(p => p.id !== ap.id); savePcs(); }
-  if (pcs.length > 0) {
-    activePcId = pcs[0].id; code = pcs[0].code;
-    if (ws) { ws.onclose = null; ws.close(); ws = null; ready = false; }
-    retry = 0; renderPcList(); connect();
-  } else {
-    activePcId = 0; code = '';
-    history.replaceState(null, '', '/');
-    if (ws) { ws.onclose = null; ws.close(); ws = null; ready = false; }
-    setStatus('off', 'Not paired');
-    showOverlay('Pair with your PC', 'Enter the pairing code shown on your PC.');
-  }
+  localStorage.removeItem('pcr_code'); code = '';
+  history.replaceState(null, '', '/');
+  if (ws) { ws.onclose = null; ws.close(); ws = null; ready = false; }
+  setStatus('off', 'Not paired');
+  showOverlay('Pair with your PC', 'Enter the pairing code shown on your PC.');
 });
 
 // ------------------------------------------------------------ tabs
@@ -270,6 +249,7 @@ $$('[data-combo]').forEach(b => bindPress(b, () => {
 
 // ------------------------------------------------------------ live typing
 const tb = $('#typeBox'), SENT = '​';
+$('#tbClear').addEventListener('pointerdown', e => { e.preventDefault(); resetBox(); tb.focus(); });
 let prev = SENT;
 const tbWrap = tb.parentElement;
 const paintTb = () => tbWrap.classList.toggle('has-text', tb.value.length > 1);
@@ -299,18 +279,16 @@ const shot = $('#shot'), shotMsg = $('#shotMsg');
 let screenOn = false, frames = 0, fpsT = null, tapMode = 'left';
 function nextFrame() {
   if (!screenOn || !ready) { if (screenOn) setTimeout(nextFrame, 600); return; }
-  const _pc = getActivePc();
-  const base = _pc && _pc.host !== location.host ? `${location.protocol}//${_pc.host}` : '';
   const w = Math.min(1920, Math.round(shot.parentElement.clientWidth * (window.devicePixelRatio || 1) * 1.2));
-  shot.src = `${base}/screen.jpg?k=${encodeURIComponent(code)}&w=${w}&q=55&t=${Date.now()}`;
+  shot.src = `/screen.jpg?k=${encodeURIComponent(code)}&w=${w}&q=55&t=${Date.now()}`;
 }
 shot.addEventListener('load', () => { shotMsg.style.display = 'none'; frames++; if (screenOn) setTimeout(nextFrame, 120); });
 shot.addEventListener('error', () => { shotMsg.textContent = 'Screen not available'; shotMsg.style.display = ''; if (screenOn) setTimeout(nextFrame, 1500); });
 function startScreen() {
   if (screenOn) return; screenOn = true; frames = 0; nextFrame();
-  fpsT = setInterval(() => { $('#fps').textContent = frames + ' fps'; frames = 0; }, 1000);
+  fpsT = setInterval(() => { const f = $('#fps'); f.textContent = frames + ' fps'; f.classList.toggle('live', frames > 0); frames = 0; }, 1000);
 }
-function stopScreen() { screenOn = false; clearInterval(fpsT); }
+function stopScreen() { screenOn = false; clearInterval(fpsT); const f = $('#fps'); f.textContent = '—'; f.classList.remove('live'); }
 shot.addEventListener('click', e => {
   const r = shot.getBoundingClientRect();
   send({ t: 'abs', x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, click: tapMode });
@@ -337,7 +315,9 @@ $$('[data-power]').forEach(b => {
 function renderLaunchers(names) {
   const box = $('#launchers'); box.innerHTML = '';
   names.forEach((n, i) => {
-    const b = document.createElement('button'); b.textContent = n;
+    const b = document.createElement('button');
+    const s = document.createElement('span'); s.textContent = n;
+    b.innerHTML = '<svg aria-hidden="true"><use href="#i-open"/></svg>'; b.prepend(s);
     b.addEventListener('click', () => { send({ t: 'launch', i }); buzz(); toast('Opening ' + n); });
     box.appendChild(b);
   });
@@ -347,60 +327,9 @@ $('#urlForm').addEventListener('submit', e => {
   send({ t: 'url', u }); $('#urlBox').value = ''; $('#urlBox').blur(); toast('Opening on PC');
 });
 
-// ------------------------------------------------------------ PC switcher
-function switchToPc(id) {
-  activePcId = id; savePcs();
-  code = (getActivePc() || {}).code || '';
-  if (ws) { ws.onclose = null; ws.close(); ws = null; ready = false; }
-  retry = 0; renderPcList(); connect();
-}
-function renderPcList() {
-  const box = $('#pcList'); if (!box) return;
-  box.innerHTML = '';
-  const ap = getActivePc();
-  pcs.forEach(pc => {
-    const row = document.createElement('div');
-    row.className = 'pc-row' + (ap && pc.id === ap.id ? ' active-pc' : '');
-    const dot = document.createElement('span');
-    dot.className = 'dot' + (ready && ap && pc.id === ap.id ? ' on' : '');
-    const name = document.createElement('span');
-    name.className = 'pc-row-name'; name.textContent = pc.name;
-    const btn = document.createElement('button');
-    btn.className = 'pc-row-btn' + (ap && pc.id === ap.id ? '' : ' accent');
-    btn.textContent = ap && pc.id === ap.id ? (ready ? 'Active' : 'Connecting…') : 'Connect';
-    btn.disabled = !!(ap && pc.id === ap.id);
-    if (!(ap && pc.id === ap.id)) btn.addEventListener('click', () => { buzz(); switchToPc(pc.id); });
-    const del = document.createElement('button');
-    del.className = 'pc-row-del'; del.textContent = '×'; del.setAttribute('aria-label', 'Remove');
-    del.addEventListener('click', () => {
-      if (pcs.length <= 1) { toast('Add another PC before removing this one'); return; }
-      pcs = pcs.filter(p => p.id !== pc.id); savePcs();
-      if (ap && pc.id === ap.id) switchToPc(pcs[0].id); else renderPcList();
-    });
-    row.append(dot, name, btn, del); box.appendChild(row);
-  });
-}
-$('#addPcBtn').addEventListener('click', () => {
-  const f = $('#addPcForm'); f.style.display = f.style.display === 'none' ? '' : 'none';
-});
-$('#cancelAddPc').addEventListener('click', () => { $('#addPcForm').style.display = 'none'; });
-$('#saveNewPc').addEventListener('click', () => {
-  const name = $('#newPcName').value.trim() || 'New PC';
-  let host = $('#newPcHost').value.trim();
-  const c = $('#newPcCode').value.trim().toUpperCase();
-  if (!host || !c) { toast('Enter address and code'); return; }
-  if (!host.includes(':')) host += ':8765';
-  const pc = { id: Date.now(), name, host, code: c };
-  pcs.push(pc); savePcs();
-  $('#newPcName').value = ''; $('#newPcHost').value = ''; $('#newPcCode').value = '';
-  $('#addPcForm').style.display = 'none';
-  switchToPc(pc.id);
-});
-
 // keep the screen from rubber-banding / zooming on iOS
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('dblclick', e => e.preventDefault());
 
-renderPcList();
 connect();
 })();

@@ -38,3 +38,13 @@ Only devices that know your 8-character pairing code can control the PC. After 1
 - **Phone can't connect:** check that both devices are on the same Wi-Fi (not guest Wi-Fi), then check the firewall: Windows Security → Firewall → Allow an app → Python → Private.
 - **Typing doesn't reach some games or admin apps:** Windows blocks input into apps running as Administrator unless PC Remote also runs as admin. Right-click start.bat → Run as administrator.
 - **Sleep hibernates instead:** that's a Windows setting. Turn hibernation off by running `powercfg /h off` in an admin terminal.
+
+## What's new (v2: Luxury Glass redesign)
+- New look for every screen, pairing included: graphite glass panels, ice-cyan accent, and custom artwork made with Higgsfield (app icon, backgrounds, pairing illustration). All the art is bundled locally, so nothing loads from the internet.
+- Header shows your PC's name and the real connection status (green = connected).
+- Keys tab: the arrow keys are grouped like a keyboard, there are big Backspace and Enter keys, a clear (×) button for the type box, and every shortcut shows its key combo.
+- Media: a larger play/pause button and pill-shaped volume buttons.
+- Screen: the FPS counter shows the real frame rate.
+- More: power buttons have icons and a fill bar while you hold them (letting go cancels). Settings show their values, and toggles are switches.
+- If the phone can't reach the PC, there's now a "Try again now" button and a "How do I pair?" help section.
+- Fixed: links typed without https:// (like youtube.com) now open on the PC.
