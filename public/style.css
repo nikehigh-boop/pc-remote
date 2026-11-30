@@ -128,7 +128,8 @@ main{flex:1;min-height:0;position:relative}
 /* pc switcher */
 .pc-row{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
 .active-pc{border-color:var(--accent)}
-.pc-row-name{flex:1;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pc-row-name{flex:1;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;display:flex;align-items:center;gap:6px}
+.pc-row-tag{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:6px;padding:2px 6px;flex:none}
 .pc-row-btn{padding:7px 13px;font-size:13px;min-height:0;white-space:nowrap;flex:none}
 .pc-row-btn:disabled{opacity:.5;background:var(--panel2);border-color:var(--line);color:var(--dim)}
 .pc-row-del{padding:6px 11px;min-height:0;color:var(--dim);border-color:transparent;background:transparent;flex:none}

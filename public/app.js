@@ -85,11 +85,14 @@ function connect() {
   const pc = getActivePc();
   if (!pc) { showOverlay('Pair with your PC', 'Enter the pairing code shown when PC Remote starts on your PC.'); return; }
   code = pc.code;
-  if (!RELAY) { setStatus('wait', 'Loading…'); return; }
+  const wsBase = pc.ip
+    ? `ws://${pc.ip.includes(':') ? pc.ip : pc.ip + ':8765'}`
+    : RELAY;
+  if (!wsBase) { setStatus('wait', 'Loading…'); return; }
   if (ws && ws.readyState <= 1) return;
   authFailed = false;
   setStatus('wait', 'Connecting…');
-  ws = new WebSocket(`${RELAY}/ws?k=${encodeURIComponent(code)}`);
+  ws = new WebSocket(`${wsBase}/ws?k=${encodeURIComponent(code)}`);
   ws.binaryType = 'blob';
   ws.onmessage = e => {
     // Binary = screen frame JPEG
@@ -390,7 +393,9 @@ function renderPcList() {
     const dot = document.createElement('span');
     dot.className = 'dot' + (ready && ap && pc.id === ap.id ? ' on' : '');
     const name = document.createElement('span');
-    name.className = 'pc-row-name'; name.textContent = pc.name;
+    name.className = 'pc-row-name';
+    name.textContent = pc.name;
+    if (pc.ip) { const tag = document.createElement('span'); tag.className = 'pc-row-tag'; tag.textContent = 'local'; name.appendChild(tag); }
     const btn = document.createElement('button');
     btn.className = 'pc-row-btn' + (ap && pc.id === ap.id ? '' : ' accent');
     btn.textContent = ap && pc.id === ap.id ? (ready ? 'Active' : 'Connecting…') : 'Connect';
@@ -412,11 +417,12 @@ $('#addPcBtn').addEventListener('click', () => {
 $('#cancelAddPc').addEventListener('click', () => { $('#addPcForm').style.display = 'none'; });
 $('#saveNewPc').addEventListener('click', () => {
   const name = $('#newPcName').value.trim() || 'New PC';
+  const ip = $('#newPcIp').value.trim().replace(/^https?:\/\//i, '');
   const c = $('#newPcHost').value.trim().toUpperCase();
   if (!c) { toast('Enter a pairing code'); return; }
-  const pc = { id: Date.now(), name, code: c };
+  const pc = { id: Date.now(), name, code: c, ...(ip && { ip }) };
   pcs.push(pc); savePcs();
-  $('#newPcName').value = ''; $('#newPcHost').value = '';
+  $('#newPcName').value = ''; $('#newPcIp').value = ''; $('#newPcHost').value = '';
   $('#addPcForm').style.display = 'none';
   switchToPc(pc.id);
 });
