@@ -11,6 +11,7 @@ from pathlib import Path
 import aiohttp
 
 import control
+import updater
 
 HERE = Path(__file__).resolve().parent
 CONFIG_PATH = HERE / "config.json"
@@ -181,5 +182,8 @@ async def run():
 
 
 if __name__ == "__main__":
+    updater.startup_delay()
     print(f"PC Remote agent starting  relay={RELAY}  code={CODE}")
+    updater.auto_update(CFG)        # pull new versions from GitHub
+    updater.watch_for_new_code()    # restart when the code changes
     asyncio.run(run())

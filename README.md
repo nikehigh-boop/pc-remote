@@ -48,3 +48,9 @@ Only devices that know your 8-character pairing code can control the PC. After 1
 - More: power buttons have icons and a fill bar while you hold them (letting go cancels). Settings show their values, and toggles are switches.
 - If the phone can't reach the PC, there's now a "Try again now" button and a "How do I pair?" help section.
 - Fixed: links typed without https:// (like youtube.com) now open on the PC.
+
+## Laptop mode (iPhone Duo)
+Fold your iPhone Duo halfway like a laptop. Your PC's screen fills the top half, and a MacBook-style keyboard and trackpad fill the bottom half.
+- **Automatic switching:** turn on Settings → Apps → Safari → Advanced → Feature Flags → **Device Posture API** and **Viewport Segments API**. Without them, tap the laptop button at the top of the app.
+- **Mac habits work:** ⌘ acts as Ctrl (⌘C, ⌘V, ⌘Z…), ⌘Tab switches apps, ⌘Q closes the app, ⌘Space opens Start. The top row is task view, search, dictation, desktop, snip, Explorer, media and volume. Hold **fn** for F1–F12, and hold the lock key to lock the PC.
+- Change the finish (Night Sky, Space Black, Silver) and the key click sound in More → Laptop mode.

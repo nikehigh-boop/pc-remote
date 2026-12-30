@@ -1,9 +1,44 @@
 {
   "rewrites": [
-    { "source": "/manifest.webmanifest", "destination": "/api/manifest" },
-    { "source": "/", "destination": "/public/index.html" },
-    { "source": "/(style.css|app.js)", "destination": "/public/$1" },
-    { "source": "/(hero.jpg|bg-mobile.jpg|bg-desktop.jpg)", "destination": "/public/$1" },
-    { "source": "/(icon-:file)", "destination": "/public/$1" }
+    {
+      "source": "/manifest.webmanifest",
+      "destination": "/api/manifest"
+    },
+    {
+      "source": "/",
+      "destination": "/public/index.html"
+    },
+    {
+      "source": "/(style.css|app.js)",
+      "destination": "/public/$1"
+    },
+    {
+      "source": "/(hero.jpg|bg-mobile.jpg|bg-desktop.jpg)",
+      "destination": "/public/$1"
+    },
+    {
+      "source": "/(icon-:file)",
+      "destination": "/public/$1"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(style.css|app.js|manifest.webmanifest)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    }
   ]
 }

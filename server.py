@@ -17,6 +17,7 @@ from pathlib import Path
 from aiohttp import WSMsgType, web
 
 import control
+import updater
 
 HERE = Path(__file__).resolve().parent
 STATIC = HERE / "static"
@@ -281,7 +282,16 @@ def banner():
     print("  Keep this window open. Close it to stop the remote.\n")
 
 
+async def api_version(request):
+    # The phone app compares this to the version it loaded and reloads itself when it changes.
+    return web.json_response({"v": updater.head() or "dev"}, headers={"Cache-Control": "no-store"})
+
+
 def main():
+    updater.startup_delay()
+    updater.watch_for_new_code()          # restart when an update lands on disk
+    if not CFG.get("relay"):              # no agent on this PC: let the server do the updating
+        updater.auto_update(CFG)
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-browser", action="store_true", help="don't open the pairing page")
     ap.add_argument("--port", type=int, default=None)
@@ -296,6 +306,7 @@ def main():
     app.router.add_get("/screen.jpg", screen)
     app.router.add_get("/pair", pair_page)
     app.router.add_get("/api/config", api_config)
+    app.router.add_get("/api/version", api_version)
     app.router.add_static("/static", STATIC)   # pairing page assets
     app.router.add_static("/", PUBLIC)         # phone app files (app.js, style.css, images)
 
