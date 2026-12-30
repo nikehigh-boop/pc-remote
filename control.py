@@ -124,7 +124,6 @@ def move_abs(fx, fy, monitor_rect=None):
     if not IS_WIN:
         _log("abs", fx, fy)
         return
-    fx, fy = max(0.0, min(1.0, fx)), max(0.0, min(1.0, fy))
     if monitor_rect:
         l, t, r, b = monitor_rect
         px = l + fx * (r - l)
@@ -278,39 +277,21 @@ def get_monitors():
 def screenshot_jpeg(width=1280, quality=60, monitor=0):
     from PIL import Image, ImageDraw
     mons = get_monitors()
-    phys = mons[min(monitor, len(mons) - 1)]
-
-    # get_monitors() returns physical pixels (DPI-aware process). Pillow's
-    # ImageGrab operates in logical pixels, so convert the bbox when scaling > 1.
-    if IS_WIN:
-        try:
-            dpi = ctypes.windll.user32.GetDpiForSystem()
-        except Exception:
-            dpi = 96
-        if dpi > 96:
-            sc = dpi / 96
-            grab = (round(phys[0]/sc), round(phys[1]/sc), round(phys[2]/sc), round(phys[3]/sc))
-        else:
-            grab, dpi = phys, 96
-    else:
-        grab, dpi = phys, 96
-
+    bbox = mons[min(monitor, len(mons) - 1)]
     try:
         from PIL import ImageGrab
         try:
-            img = ImageGrab.grab(bbox=grab, all_screens=True)
+            img = ImageGrab.grab(bbox=bbox, all_screens=True)
         except TypeError:
-            img = ImageGrab.grab(bbox=grab)
+            img = ImageGrab.grab(bbox=bbox)
     except Exception:
-        img = Image.new("RGB", (max(1, grab[2] - grab[0]), max(1, grab[3] - grab[1])), (18, 22, 30))
+        img = Image.new("RGB", (max(1, bbox[2] - bbox[0]), max(1, bbox[3] - bbox[1])), (18, 22, 30))
         ImageDraw.Draw(img).text((40, 40), "Screen preview (simulated)", fill=(61, 242, 255))
     img = img.convert("RGB")
     if IS_WIN:
         pt = wintypes.POINT()
         if user32.GetCursorPos(ctypes.byref(pt)):
-            sc = dpi / 96
-            cx = round((pt.x - phys[0]) / sc)
-            cy = round((pt.y - phys[1]) / sc)
+            cx, cy = pt.x - bbox[0], pt.y - bbox[1]
             if 0 <= cx < img.width and 0 <= cy < img.height:
                 r = max(6, img.width // 160)
                 d = ImageDraw.Draw(img)
