@@ -71,6 +71,7 @@ main{flex:1;min-height:0;position:relative}
 .tab{position:absolute;inset:0;padding:4px calc(var(--safe-r) + 14px) 16px calc(var(--safe-l) + 14px);display:none;flex-direction:column}
 .tab.active{display:flex}
 .tab.scroll{padding-top:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#tab-mouse{padding:6px calc(var(--safe-r) + 6px) 10px calc(var(--safe-l) + 6px)}
 .tab.scroll.active{display:block}
 .tab-title{display:flex;align-items:center;gap:9px;font-size:17px;font-weight:650;margin:10px 2px 10px;letter-spacing:.005em}
 .tab-title svg{width:20px;height:20px;color:var(--text2)}
